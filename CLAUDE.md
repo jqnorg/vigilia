@@ -18,9 +18,11 @@ rioplatense inventada de los años sesenta y setenta. En este mundo sólo existe
 - La culpa también se bifurca: en una rama el objetivo es culpable y en la otra no.
   Las fotos del día marcan cuál rama es la real.
 - Si nadie ve al vigilante, él también deriva. Si lo ven, queda fijo pero expuesto.
+- De día los NPC también miran: tienen su cono de mirada y guardan una versión de tu rasgo
+  distintivo. Si varios testigos coinciden, el reconocimiento sube (ver "Disimulo y reconocimiento").
 - Cada caso tiene tres tiempos: un día de reconocimiento (rutina del objetivo, tres fotos, pruebas),
   dos o tres noches de ensayo (cada una con un género musical y una regla onírica) y el golpe,
-  que va a tempo y se puede abandonar. A la mañana siguiente, el diario revela la verdad.
+  que va a tempo y se puede abandonar. Después del golpe viene la huida; a la mañana siguiente, el diario revela la verdad y muestra el retrato hablado.
 - Las ramas sólo existen de noche. De las noches el jugador se lleva al golpe dos cosas: qué cree
   del objetivo (según la rama que colapsó) y dónde y cuándo actuar. De día hay una sola verdad.
 - Las pruebas se consiguen con minijuegos cortos (10 a 30 s), como las tareas de Among Us:
@@ -43,10 +45,11 @@ rioplatense inventada de los años sesenta y setenta. En este mundo sólo existe
 ```
 src/
   core/      rng.ts (único RNG con semilla), tipos compartidos
-  sim/       simulación pura y determinista: estado, tick, mirada, deriva, bifurcación
-  gen/       generadores: ciudad, rutina, secretos/pruebas, reglas oníricas, puzzles
+  sim/       simulación pura y determinista: estado, tick, mirada, deriva, creencias, bifurcación
+  gen/       generadores: ciudad, NPC, rutina, secretos/pruebas, reglas oníricas, puzzles
   rules/     una regla onírica por archivo (ver "Reglas oníricas")
   minigames/ un minijuego por carpeta: lógica pura + escena (ver "Minijuegos")
+  items/     ítems como datos puros: un rasgo, un peso y un efecto sobre una sola regla
   render/    escenas de Phaser; sólo lee el estado de sim y nunca lo modifica directamente
   audio/     generador musical, instrumentos sampleados, mezcla y Transport de Tone.js
   platform/  guardado, input y pantalla (web hoy, Steam mañana)
@@ -75,6 +78,10 @@ tools/       scripts headless (por ejemplo, correr N semillas)
 11. La música es original o tiene licencia. Nunca grabaciones de terceros. Cada sample que se
     agregue lleva su licencia anotada en `docs/licencias.md`.
 12. Toda pista sonora tiene su equivalente visual: el juego se puede jugar sin sonido.
+13. Ningún NPC usa información que no observó ni le llegó de otro NPC. Las creencias viven en
+    `sim/` y se prueban en Node.
+14. Los conos de los NPC se ven siempre, y el estado de sospecha se muestra con un símbolo y un
+    sonido, además del color.
 
 ## Reglas oníricas
 
@@ -83,6 +90,60 @@ Cada regla vive en `src/rules/<id>.ts` e implementa la interfaz `DreamRule`:
 - `telegraph(state)`: cómo se anuncia antes de actuar
 - `apply(state, rng, beat)`: qué deriva y cuándo; se dispara en el pulso del género
 - Una prueba con semilla fija que verifique que la regla es determinista
+
+## Modelo de creencias
+
+Todo lo que saben los NPC sale de un único modelo de creencias (`src/sim/creencias.ts`). Es la
+regla central aplicada a la memoria: lo que nadie observa deriva; observarlo lo colapsa.
+- Una creencia registra quién la tiene, sobre qué sujeto y propiedad, qué valor, con qué confianza
+  y cuándo se observó por última vez. Sin observación, la confianza baja y el valor se deforma;
+  al volver a observarlo, se fija.
+- Toda creencia tiene origen rastreable (para poder mostrarlo en el diario).
+- Testigos, rumores, reconocimiento, fama, detective, coartada y culpa son consecuencias de este
+  modelo, no sistemas aparte.
+- Vive en `sim/`: corre en Node, sin pantalla y con semilla. Se prueba con pruebas unitarias antes
+  de dibujar nada.
+- Primera versión: una sola clase de creencia (el rasgo que un testigo vio en el vigilante) y un
+  solo nivel de reconocimiento.
+
+## Disimulo y reconocimiento
+
+- Cada NPC tiene un cono de mirada, el espejo del tuyo; lo que un NPC mira queda fijo para él.
+  Usa el mismo campo de visión (rot.js) que el vigilante.
+- Quien te ve guarda una versión de tu rasgo distintivo (sombrero, paraguas, valija), que deriva
+  con el tiempo. El retrato hablado es la convergencia de los testimonios y sólo se afila cuando
+  varios coinciden. Cambiar de rasgo entre un testigo y otro rompe la coincidencia.
+- Cambiar de rasgo lleva tiempo y un lugar; que te vean cambiando es peor que no cambiar.
+- La huida: después del golpe hay una ventana hasta que encuentran el cuerpo. El camuflaje depende
+  del barrio: milonga (moverse al compás), cine (oscuridad y gente), puerto (niebla).
+- Si nadie ve al vigilante, él también deriva; el reconocimiento sólo decae mientras nadie lo mira.
+- Escalones de reconocimiento (propuesta a probar): Anónimo, Se comenta, Hay un retrato, Se lo
+  busca, Quemado. En la primera versión hay un solo nivel.
+- Final del ciclo: captura, huida de la ciudad (partida nueva con algo heredado) o disolución.
+  El suicidio no se ofrece como opción de menú. Si el autor decide incluirlo como final escrito,
+  va fuera de pantalla, sin método y con aviso de contenido. No implementarlo sin esa decisión.
+
+## Ítems
+
+Datos puros en `src/items/`: un rasgo, un peso y un efecto sobre una sola regla. Un ítem que sólo
+suma un número no entra.
+- Lo visible pesa: lo que lleva el vigilante es un rasgo, y cargar mucho lo hace más reconocible.
+- Un objeto visto es un objeto quemado: si un testigo lo registró, hay que cambiarlo.
+- Familias: mirada (linterna, gemelos, espejo, farol), deriva (reloj, libreta, alfiler), testimonio
+  (sombrero, impermeable reversible, anteojos, valija, uniforme), música (monedas de rocola, radio),
+  minijuegos (ganzúa, estetoscopio, lupa, película, auricular), documentos, información y pruebas.
+- Primera versión, sólo seis: sombrero, impermeable reversible, linterna, moneda de rocola,
+  película y auricular.
+- El cuarto es el escritorio (cajón y pizarrón de pruebas); lo que se lleva encima está limitado
+  por la valija.
+
+## Sistemas de profundidad (después)
+
+No implementar nada de esto hasta que la primera versión esté jugable. Todos se apoyan en el modelo
+de creencias: rumores (creencias que pasan de NPC a NPC y se deforman), fama separada del
+reconocimiento, el detective que aprende la firma del jugador (hora, barrio, método), la coartada
+(ser observado en otro lugar), objetivos que reaccionan y red de favores, código propio, doble vida
+y legado entre partidas. Lo que limita es el contenido escrito (rumores, titulares, NPC), no el código.
 
 ## Música
 
@@ -126,15 +187,20 @@ Cada minijuego vive en `src/minigames/<id>/` y separa la lógica de la escena:
 Cada capa se prueba sola antes de pasar a la siguiente.
 
 Alcance de la primera versión: un solo caso completo, en un barrio (el Arrabal, con tango), con dos
-reglas oníricas y dos minijuegos. Quedan para después: el auto con la radio, la deriva del propio
-vigilante, los otros barrios y la campaña. No adelantar nada de eso.
+reglas oníricas y dos minijuegos. Entran en versión mínima el disimulo (NPC con cono, un solo nivel
+de reconocimiento y la huida), seis ítems y la deriva del propio vigilante, limitada al rasgo
+visible. Quedan para después: el auto con la radio, los otros barrios, la campaña y los sistemas de
+profundidad. No adelantar nada de eso.
 
 1. Mirar y perseguir: mapa, cono, objetivo con una rutina simple, deriva de lo no iluminado  <- ACÁ ESTAMOS
-2. El día: rutina generada, tres fotos, pruebas, y los dos primeros minijuegos
+2. Creencias y disimulo mínimo: modelo de creencias en Node con pruebas, un NPC con cono que recuerda
+   un rasgo del vigilante, un solo nivel de reconocimiento, los primeros ítems de disfraz y la
+   deriva del propio vigilante (sólo el rasgo visible)
+3. El día: rutina generada, tres fotos, pruebas, y los dos primeros minijuegos
    (cuarto oscuro y línea cruzada)
-3. Noches y música: una regla por noche y la mezcla reaccionando
-4. Bifurcación: pantalla partida, input compartido, colapso, paneo
-5. El golpe a tempo, el diario y un caso completo
+4. Noches y música: una regla por noche y la mezcla reaccionando
+5. Bifurcación: pantalla partida, input compartido, colapso, paneo
+6. El golpe a tempo, la huida con el retrato hablado, el diario y un caso completo
 
 ## Comandos
 
