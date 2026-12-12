@@ -1,0 +1,33 @@
+{
+  "name": "vigilia",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Juego 2D procedural de vista cenital. Título provisorio.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.sim.json --noEmit",
+    "lint": "eslint .",
+    "test": "npm run typecheck && npm run lint && vitest run",
+    "test:e2e": "playwright test",
+    "seeds": "tsx tools/seeds.ts"
+  },
+  "dependencies": {
+    "phaser": "^4.3.0",
+    "rot-js": "^2.2.1"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.63.0",
+    "@types/node": "^22.20.8",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9",
+    "typescript-eslint": "^8.75.0",
+    "vite": "^8.4.2",
+    "vitest": "^5.1.2"
+  }
+}
