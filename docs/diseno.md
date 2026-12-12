@@ -38,6 +38,23 @@ Todo cuelga de una regla: **lo que no se mira se bifurca, y mirarlo lo colapsa**
 - **Una muerte sólo cuenta si es verdad en todas las ramas.** Esto vale en los ensayos de noche: antes de actuar hay que reunir las ramas mirando lo mismo en ambas.
 - **Berkeley también vale para el vigilante.** Si nadie te ve, vos también derivás: se te cambia el arma, perdés una foto, tu reflejo deja de ser tuyo. Si te ven, quedás fijo pero expuesto. La tensión es elegir entre esconderte y existir.
 
+## Modelo de creencias
+
+Todo lo que saben los NPC sale de un único modelo de creencias, y casi todos los sistemas de profundidad del juego son consecuencias de él. Es la regla central aplicada a la memoria: lo que nadie observa deriva, y observarlo lo colapsa.
+
+Una creencia registra quién la tiene, sobre qué sujeto y propiedad, qué valor le da, con qué confianza y cuándo lo observó por última vez. Cuando nadie observa el hecho, la confianza baja y el valor se deforma. Cuando alguien lo vuelve a mirar, se fija.
+
+- **Los testigos** tienen creencias sobre tu rasgo distintivo. El retrato hablado es la convergencia de esas creencias.
+- **Los rumores** son creencias que pasan de un NPC a otro y se deforman en el traspaso.
+- **El reconocimiento** (qué tan bien saben tu cara) y **la fama** (qué piensan de vos) son creencias distintas y se mueven por separado.
+- **El detective** es otro agente con el mismo modelo: arma creencias con lo que dejás y aprende tu firma.
+- **La coartada** es que te hayan observado en otro lugar a la hora del golpe.
+- **La culpa del objetivo** es una creencia tuya, que el diario de la mañana confirma o desmiente.
+
+Reglas de implementación: vive en la simulación, corre en Node sin pantalla y se prueba con semillas. Ningún NPC actúa con información que no observó ni le llegó por otro NPC. Toda creencia tiene un origen rastreable, para poder mostrarlo en el diario.
+
+Primera versión: una sola clase de creencia (el rasgo que un testigo vio en vos) y un solo nivel de reconocimiento.
+
 ## La culpa bifurcada
 
 El objetivo puede ser culpable o inocente, y el juego no lo dice: hay que averiguarlo antes de actuar.
@@ -74,17 +91,80 @@ Reglas de diseño:
 
 ## Estructura de un caso
 
-Cada caso es un objetivo, una rutina y un juego de reglas oníricas nuevos, y tiene tres tiempos:
+Cada caso es un objetivo, una rutina y un juego de reglas oníricas nuevos, y tiene tres tiempos, seguidos de una huida y un diario:
 
 1. **El día de reconocimiento.** El juego genera la rutina de la víctima (sale a las 8:10, compra el diario, toma el 121, almuerza en el mismo bar). La seguís a pie o en auto, sacás tres fotos que después podés consultar y juntás pruebas de lo que esconde: un sobre que cambia de manos, una reunión que no figura en la agenda.
 2. **Las noches de ensayo.** Son dos o tres sueños en la misma ciudad, deformada. Cada noche tiene un género musical y una regla. De las noches te llevás dos cosas al golpe: qué creés del objetivo (culpable o inocente, según la rama que colapsaste) y dónde y cuándo conviene actuar.
 3. **El golpe.** Es un día real con una sola oportunidad, que también se puede dejar pasar si las pruebas no cierran. De día no hay ramas: hay una sola verdad, y actuás con lo que decidiste de noche. El lugar y el momento que aprendiste sirven, pero no del todo, porque los sueños deformaban. El disparo tiene que caer a tempo.
 
-A la mañana siguiente llega el diario, y ahí se sabe qué pasó de verdad: si el muerto era culpable, si era inocente, o si el caso abandonado escondía algo. La campaña lleva la cuenta de esas mañanas, y esa cuenta decide el final.
+Después del golpe viene la huida, que se explica en Disimulo y reconocimiento. A la mañana siguiente llega el diario, y ahí se sabe qué pasó de verdad: si el muerto era culpable, si era inocente, o si el caso abandonado escondía algo. La campaña lleva la cuenta de esas mañanas, y esa cuenta decide el final.
 
 Fallar sale barato: en un sueño nadie muere, te despertás tarde y empezás la noche de nuevo en segundos. Rebobinar es parte del juego.
 
 En la campaña, las reglas oníricas empiezan a filtrarse al día en los últimos casos, y el objetivo parece conocer tu rutina. El final sale de la idea de que el que mirás también te mira.
+
+## Disimulo y reconocimiento
+
+De día también te miran. Cada NPC tiene un cono de mirada, el espejo del tuyo: lo que un NPC mira queda fijo para él, es decir, te vuelve real. De ahí sale el sigilo.
+
+- **Testigos y retrato hablado.** Quien te ve se queda con una versión de tu rasgo distintivo (sombrero, paraguas, valija), y esa versión se deforma con el tiempo. La policía arma un retrato hablado con los testimonios y sólo se afila cuando varios coinciden. Dos testigos con el mismo sombrero te delatan; si cambiaste de sombrero entre uno y otro, no.
+- **Disfrazarse.** Cambiar de rasgo lleva tiempo y un lugar (una tienda, un zaguán, un aliado). Que te vean cambiando es peor que no cambiar.
+- **La huida.** Después del golpe hay una ventana hasta que alguien encuentra el cuerpo. Hay que salir de la zona sin que te vean y meterse donde un hombre solo no llama la atención: en la milonga sólo pasás inadvertido si te movés al compás, en el cine te perdés entre la gente a oscuras y en el puerto te cubre la niebla.
+- **El contrapeso.** Si nadie te ve, vos también derivás. El reconocimiento sólo decae mientras nadie te mira, así que esconderte tiene precio: bajar el perfil o empezar a disolverte.
+- **El diario muestra el retrato hablado** que armó la policía con lo que te vieron, para que el jugador vea qué tan bien se escondió.
+
+El reconocimiento tiene cinco escalones, con nombres de diario. Los efectos son una propuesta a probar:
+
+| Escalón | Qué pasa |
+| --- | --- |
+| Anónimo | La calle es normal |
+| Se comenta | Los conos de los NPC se ensanchan un poco y empiezan los rumores sobre un hombre con tu rasgo |
+| Hay un retrato | El diario publica el retrato hablado y los comercios dudan |
+| Se lo busca | Hay patrullas, cierran barrios y los documentos se queman |
+| Quemado | Salir a la calle es casi imposible y la partida tiene que cerrarse |
+
+Al llegar a Quemado hay tres salidas. **Captura:** te detienen. **Huida:** dejás la ciudad y empieza una partida nueva, con algo heredado (por ejemplo, la ciudad guarda tu retrato como leyenda). **Disolución:** si nadie vuelve a mirarte, dejás de existir, que es el final berkeleyano. El suicidio no se ofrece como opción de menú. Si el autor quiere un final escrito con esa muerte, va fuera de pantalla, sin método y con aviso de contenido (decisión abierta).
+
+Primera versión: un solo nivel de reconocimiento, NPC con cono que recuerdan un rasgo tuyo, retrato hablado en el diario y la huida de un caso.
+
+## Ítems
+
+Todo ítem toca una regla del juego. Un ítem que sólo suma un número no entra.
+
+| Familia | Ejemplos | Qué hacen |
+| --- | --- | --- |
+| Mirada | Linterna, gemelos, espejo de mano, farol que se deja encendido | Ensanchan o angostan el cono. El farol deja fija una zona mientras alumbre y delata que alguien pasó |
+| Deriva | Reloj de bolsillo, libreta, fotos reveladas, alfiler | Sirven de ancla. El alfiler fuerza el colapso de una rama, con usos limitados |
+| Testimonio | Sombrero, impermeable reversible, anteojos, bufanda, paraguas, valija, uniforme de cartero u ordenanza | Cada uno es un rasgo que los testigos recuerdan. Algunos roles te hacen invisible en ciertos lugares |
+| Música | Monedas de rocola, disco rayado, radio a transistor | Cambian el compás de un lugar o desvían la mirada de un NPC |
+| Minijuegos | Ganzúa, estetoscopio, lupa, película, auricular | Mejoran la claridad de la prueba sin saltear el minijuego |
+| Golpe | Herramientas silenciosas o ruidosas, siempre abstractas | Lo ruidoso se tapa con un acento de la música; lo silencioso exige acercarse y tardar |
+| Documentos | Cédula falsa, credencial de prensa, invitación, llaves | Abren lugares, pero se queman si sube el reconocimiento |
+| Información | Horarios, planos, agendas, contraseñas, chismes | Se compran, se roban o se cambian por pruebas |
+| Pruebas | Fotos, cartas, recibos | Pesan sobre vos si te revisan, y se pueden filtrar al diario |
+
+Reglas:
+
+- **Lo visible pesa.** Lo que llevás es un rasgo: cargar mucho te hace más reconocible.
+- **Un objeto visto es un objeto quemado.** Si un testigo lo registró, hay que cambiarlo.
+- **De dónde salen:** los aliados (el sastre, el falsificador, el radioaficionado), los minijuegos, las pertenencias del objetivo y un mercado negro en cada barrio, con objetos que cambian según la música del barrio.
+- **Dónde se guardan.** Tu cuarto es el escritorio, con un cajón y un pizarrón de pruebas con hilos. Lo que llevás encima está limitado por la valija.
+- **Una tercera vía.** Filtrar las pruebas al diario deja caer a un objetivo sin matarlo, con otros costos y otros riesgos.
+
+Primera versión: seis ítems (sombrero, impermeable reversible, linterna, moneda de rocola, película y auricular), escritos como datos puros: un rasgo, un peso y un efecto sobre una sola regla.
+
+## Sistemas de profundidad
+
+Son para después de la primera versión. Cada uno se apoya en el modelo de creencias y no pide un motor nuevo: lo que limita es el contenido que hay que escribir (rumores, titulares, NPC), no el código.
+
+- **Rumores.** Una creencia pasa de un NPC a otro conversando y se deforma en el traspaso. Un chisme preciso en el puerto llega cambiado a la milonga. Comprarlo o sembrarlo es una herramienta.
+- **Fama y reconocimiento por separado.** Un barrio que te cree justiciero te esconde aunque sepa quién sos; uno que te cree asesino te denuncia aunque no te distinga. Las dos medidas se mueven distinto y producen situaciones distintas.
+- **El detective y tu firma.** Otro agente con las mismas reglas, que aprende de lo que dejás. Si siempre actuás a la misma hora, en el mismo barrio y con el mismo método, la firma se afila y empieza a esperarte. La variedad se vuelve una necesidad.
+- **La coartada.** Si dos personas te vieron en otro lado a esa hora, ahí quedaste colapsado y no podías estar en el golpe. No se puede estar en dos lugares, así que exige preparar un golpe diferido, un doble o un truco con una radio. La disyuntiva es acción inmediata y huida, con ruido y riesgo, o preparación larga y coartada, con paciencia y menos margen de error.
+- **Objetivos que reaccionan y red de favores.** Si caés a alguien de su red, el resto se vuelve paranoído, cambia de rutina y contrata guardias. La red es un grafo de favores que el juego genera: sacar un nodo deja un vacío y lo que lo ocupa puede ser peor. Los diarios cuentan esas consecuencias.
+- **Código propio.** Antes de empezar elegís qué estándar de pruebas te exigís (sólo con documentos, con tres testigos, con una confesión). Romperlo tiene costo: el diario te llama distinto, los aliados dudan y derivás más.
+- **Doble vida.** Una identidad civil con un trabajo, un cuarto y un vecino. Es tu cobertura y tu punto débil: si faltás, alguien lo nota, y si te siguen hasta ahí perdés el refugio.
+- **Legado entre partidas.** Al empezar de nuevo, la ciudad recuerda al anterior como una leyenda que cambia cómo reaccionan algunos barrios.
 
 ## Música
 
@@ -135,6 +215,9 @@ Lo que cambia de un caso a otro son reglas y problemas, no paisajes. Así se evi
 | Los puzzles de bifurcación | Se arma primero el estado final y se generan las dos ramas hacia atrás, verificando que exista una secuencia común. La solución está garantizada |
 | La música | Las líneas de cada instrumento, el tempo, la mezcla y el canal |
 | Los secretos del objetivo | Qué negocio sucio tiene, con quién, y dónde quedan las pruebas dentro de su rutina |
+| Los NPC y sus relaciones | Rasgos, rutinas, quién conoce a quién y qué cree cada uno, armados con piezas de la ciudad |
+| La red de favores (después) | Un grafo de quién le debe qué a quién alrededor del objetivo; su secreto se apoya en esa red |
+| Rumores y titulares (después) | Frases con huecos que se completan con lo que pasó, lo que se creyó y la deformación del traspaso |
 
 El generador también mide la dificultad: cuenta los pasos mínimos, cuántos objetos derivan y cuántas reglas se combinan, y sube esa curva despacio. Las primeras noches están hechas a mano; el generador entra recién cuando el jugador ya entiende el juego.
 
@@ -150,6 +233,7 @@ El mundo puede ser todo lo raro que se quiera, pero la interfaz tiene que ser cl
 - **Se puede deshacer siempre**, y fallar te devuelve al principio de la noche en segundos.
 - **Lo básico:** modo de movimiento reducido, texto de tamaño ajustable, pistas sonoras para la deriva y controles de un solo pulgar en el celular.
 - **La prueba:** dárselo a alguien que no juega videojuegos, sin explicarle nada, y mirar en qué momentos frunce el ceño.
+- **Los conos de los NPC se ven siempre**, y el estado de sospecha se muestra con un símbolo y un sonido, además del color.
 
 Toda pista sonora tiene su equivalente visual: el juego se tiene que poder jugar sin sonido.
 
@@ -157,13 +241,14 @@ Toda pista sonora tiene su equivalente visual: el juego se tiene que poder jugar
 
 Se construye por capas, y cada capa se prueba sola. Si la primera no es divertida, las siguientes no la van a salvar.
 
-1. **Mirar y perseguir (una tarde).** Un mapa, el cono de luz y un objetivo que recorre una rutina simple. Lo que no está iluminado deriva. Hay que alcanzarlo sin perderlo de vista.
-2. **El día como referencia.** La rutina generada, las tres fotos y las pruebas para juntar, con los dos primeros minijuegos (cuarto oscuro y línea cruzada).
-3. **Noches y música.** Una regla por noche, atada a un género, con la mezcla de pistas reaccionando.
-4. **La bifurcación.** Pantalla partida, un mismo movimiento para las dos ramas, colapso y paneo de la música.
-5. **El golpe a tempo** y el primer caso completo, de principio a fin.
+1. **Mirar y perseguir.** Un mapa, el cono de luz y un objetivo que recorre una rutina simple. Lo que no está iluminado deriva. Hay que alcanzarlo sin perderlo de vista.
+2. **Creencias y disimulo mínimo.** El modelo de creencias en Node, sin pantalla y con pruebas; un NPC con su cono que recuerda un rasgo tuyo; un solo nivel de reconocimiento; los primeros ítems de disfraz y la deriva del propio vigilante, limitada al rasgo visible.
+3. **El día como referencia.** La rutina generada, las tres fotos y las pruebas para juntar, con los dos primeros minijuegos (cuarto oscuro y línea cruzada).
+4. **Noches y música.** Una regla por noche, atada a un género, con la mezcla de pistas reaccionando.
+5. **La bifurcación.** Pantalla partida, un mismo movimiento para las dos ramas, colapso y paneo de la música.
+6. **El golpe, la huida y el diario.** El golpe a tempo, la huida con el retrato hablado y el primer caso completo, de principio a fin.
 
-Alcance de la primera versión: un solo caso completo, en un barrio (el Arrabal, con tango), con dos reglas oníricas y dos minijuegos. Quedan para después el auto con la radio, la deriva del propio vigilante, los otros barrios y la campaña.
+Alcance de la primera versión: un solo caso completo, en un barrio (el Arrabal, con tango), con dos reglas oníricas y dos minijuegos. Entran en versión mínima el disimulo (NPC con cono, un solo nivel de reconocimiento y la huida), seis ítems y la deriva del propio vigilante, limitada al rasgo visible. Quedan para después el auto con la radio, los otros barrios, la campaña y los sistemas de profundidad.
 
 Herramientas: JavaScript con canvas 2D, Tone.js o la Web Audio API para el sonido, y deploy en Cloudflare Pages. Se juega en el navegador, en compu y en celular.
 
@@ -188,6 +273,7 @@ Reglas de arquitectura:
 - **Simulación separada de la presentación.** La lógica del juego no conoce a Phaser ni al DOM, así que se puede correr sin pantalla miles de veces.
 - **Nada atado al navegador.** El guardado, el input y la resolución pasan por capas propias, para que la versión de Steam (teclado, joystick, Steam Deck) no obligue a reescribir.
 - **Música original o con licencia.** Las referencias de época inspiran, pero no se pueden usar grabaciones ajenas.
+- **Conocimiento sólo por observación.** Ningún NPC usa información que no observó ni le llegó de otro NPC. Las creencias viven en la simulación y se prueban sin pantalla.
 
 Desarrollo con Claude Code: un CLAUDE.md con el resumen del diseño y las reglas, un skill propio para «agregar una regla onírica», subagentes para probar el generador con miles de semillas y para revisar el código, hooks que corren las pruebas después de cada edición y un servidor MCP de Playwright para jugar y sacar capturas. Para la interfaz y la accesibilidad sirven los plugins de diseño de frontend, revisión de UI y auditoría de UX que ya están en la cuenta.
 
@@ -200,3 +286,9 @@ Desarrollo con Claude Code: un CLAUDE.md con el resumen del diseño y las reglas
 - [ ] **Cuántas noches de ensayo** tiene cada caso: dos o tres.
 - [ ] **Qué gastan las pruebas de realidad:** tiempo o lucidez.
 - [ ] **La plataforma principal:** el celular o la compu.
+- [ ] **Quién es el vigilante y qué lo empuja:** una pérdida, una convicción o algo que él mismo ignora. Si tiene aliados y si alguno lo traiciona. Si el final cierra o queda abierto.
+- [ ] **El final del ciclo:** si el suicidio entra como final escrito (fuera de pantalla, sin método y con aviso de contenido) o se deja fuera.
+- [ ] **Cuántos escalones de reconocimiento** (se propusieron cinco) y qué efecto tiene cada uno.
+- [ ] **Cuántos NPC con nombre en el primer caso:** diez o doce, bien armados.
+- [ ] **La vía de denuncia:** filtrar pruebas al diario, en la primera versión o después.
+- [ ] **Los textos de rumores y titulares,** que escribe el autor.
