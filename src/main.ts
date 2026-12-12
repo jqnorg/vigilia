@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { semillaInicial } from '@/platform/arranque';
-import { EscenaArranque } from '@/render/EscenaArranque';
+import { EscenaNoche } from '@/render/EscenaNoche';
 import { colorCss } from '@/render/palette';
 import { cargarTipografias } from '@/render/tipografias';
 
@@ -23,16 +23,12 @@ async function arrancar(): Promise<void> {
       mode: Phaser.Scale.FIT,
       autoCenter: Phaser.Scale.CENTER_BOTH,
     },
-    scene: [EscenaArranque],
   });
 
+  // La escena se agrega con sus datos, y no en la configuración, para que no arranque una vez sin semilla.
   juego.events.once(Phaser.Core.Events.READY, () => {
-    juego.scene.start(EscenaArranque.CLAVE, { semilla });
+    juego.scene.add(EscenaNoche.CLAVE, EscenaNoche, true, { semilla });
   });
-
-  if (import.meta.env.DEV) {
-    window.__vigilia = { semilla };
-  }
 }
 
 void arrancar();

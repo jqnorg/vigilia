@@ -146,6 +146,7 @@ vigilante, los otros barrios y la campaña. No adelantar nada de eso.
 - `npm run seeds -- --n 1000`: corre el generador sin pantalla y reporta puzzles imposibles,
   triviales o repetidos, con la semilla de cada falla.
 - `npm run build`: build de producción en `dist/`.
+- `npm run deploy`: build y publicación de `dist/` como sitio estático en Cloudflare Workers (`wrangler.jsonc`; requiere `wrangler login`).
 
 ## Forma de trabajo
 

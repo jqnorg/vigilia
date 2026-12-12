@@ -1,0 +1,14 @@
+// Publica la carpeta dist/ como sitio estático en Cloudflare Workers (assets, sin código del lado del servidor).
+// Deploy: npm run deploy (hace el build y después `wrangler deploy`). Requiere `wrangler login` una vez.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "vigilia",
+  "compatibility_date": "2025-12-01",
+  "assets": {
+    "directory": "./dist",
+    // Sin fallback a index.html: el juego vive en una sola página y cualquier otra ruta es un 404 real.
+    "not_found_handling": "404-page",
+    "html_handling": "auto-trailing-slash"
+  },
+  "observability": { "enabled": false }
+}

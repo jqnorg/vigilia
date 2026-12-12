@@ -14,6 +14,11 @@ export function semillaInicial(): string {
   return semillaDesdeEntropia(Date.now());
 }
 
+/** Una semilla nueva, legible, a partir del reloj. */
+export function semillaNueva(): string {
+  return semillaDesdeEntropia(Date.now());
+}
+
 /** La URL que reproduce la partida con esta semilla, para copiar en un reporte. */
 export function urlDeSemilla(semilla: string): string {
   const url = new URL(window.location.href);
