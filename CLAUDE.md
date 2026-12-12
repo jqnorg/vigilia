@@ -138,11 +138,14 @@ vigilante, los otros barrios y la campaña. No adelantar nada de eso.
 
 ## Comandos
 
-(Se completan cuando exista el proyecto.)
-- `npm run dev`: servidor de desarrollo
-- `npm test`: pruebas
+- `npm run dev`: servidor de desarrollo en `http://localhost:5173`. `?semilla=abc` fija la semilla.
+- `npm test`: typecheck (los dos proyectos), lint y pruebas unitarias. Es lo que se corre antes de dar algo por terminado.
+- `npm run test:e2e`: partidas en el navegador con Playwright (levanta el servidor solo).
+- `npm run typecheck`: `tsconfig.json` (todo) y `tsconfig.sim.json` (`core/`, `sim/`, `gen/` sin DOM ni Node).
+- `npm run lint`: ESLint con las reglas de arquitectura (sin `Math.random`, fronteras entre capas, nada del navegador fuera de `platform/`).
 - `npm run seeds -- --n 1000`: corre el generador sin pantalla y reporta puzzles imposibles,
-  triviales o repetidos
+  triviales o repetidos, con la semilla de cada falla.
+- `npm run build`: build de producción en `dist/`.
 
 ## Forma de trabajo
 
