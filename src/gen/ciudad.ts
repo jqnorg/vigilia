@@ -3,12 +3,15 @@
  * Todo sale del rng que recibe; no toca nada del navegador.
  *
  * El trazado (damero, diagonales, irregular; ver `trazados.ts`) decide la forma de las calles.
+ * Se piensa en cuadras y se guarda en celdas finas (ver core/escala.ts): `Mapa.ancho` y
+ * `Mapa.alto` están en celdas, que es en lo que se mueve todo el mundo.
  * Sobre esa forma, acá se detectan las manzanas, se les ponen puertas que dan a una celda
  * de calle (el "frente") y se marcan las esquinas donde puede haber un farol.
  */
 
+import { ESCALA } from '@/core/escala';
 import type { Rng } from '@/core/rng';
-import { DIRECCIONES, esDiagonal, indice, iguales, mover, type Dir8, type Vec } from '@/core/tipos';
+import { DIRECCIONES, distanciaPasos, esDiagonal, indice, iguales, mover, type Dir8, type Vec } from '@/core/tipos';
 import { CALLE, construirTrazado, TRAZADOS, type Trazado } from '@/gen/trazados';
 
 export type { Trazado } from '@/gen/trazados';
@@ -51,6 +54,8 @@ export interface Grilla {
 
 export interface Mapa extends Grilla {
   readonly trazado: Trazado;
+  /** Celdas por cuadra. */
+  readonly escala: number;
   readonly manzanas: readonly Manzana[];
   readonly puertas: readonly Puerta[];
   /** Celdas de calle pegadas a una esquina de manzana: donde puede haber un farol. */
@@ -60,8 +65,11 @@ export interface Mapa extends Grilla {
 }
 
 export interface OpcionesCiudad {
+  /** Tamaño en cuadras. */
   readonly ancho: number;
   readonly alto: number;
+  /** Celdas por cuadra. Si no se indica, ESCALA. */
+  readonly escala?: number;
   /** Si no se indica, lo elige la semilla. */
   readonly trazado?: Trazado;
 }
@@ -69,10 +77,14 @@ export interface OpcionesCiudad {
 export const OPCIONES_ARRABAL: OpcionesCiudad = { ancho: 60, alto: 40 };
 
 const PROPORCION_FAROLES = 0.35;
-/** Un farol cada tantas celdas de mapa, como tope: las diagonales producen esquinas de más. */
-const CELDAS_POR_FAROL = 60;
+/** Un farol cada tantas cuadras de mapa, como tope: las diagonales producen esquinas de más. */
+const CUADRAS_POR_FAROL = 60;
+/** Manzanas más chicas que esto, en cuadras, no tienen puerta. */
 const MANZANA_MINIMA_CON_PUERTA = 8;
 const PUERTAS_MINIMAS = 4;
+/** Distancia mínima entre puertas y entre esquinas, en cuadras. */
+const SEPARACION_PUERTAS = 2;
+const SEPARACION_ESQUINAS = 2;
 
 const ORTOGONALES: readonly Vec[] = [DIRECCIONES[0]!, DIRECCIONES[2]!, DIRECCIONES[4]!, DIRECCIONES[6]!];
 
@@ -108,8 +120,8 @@ export function alcanzables(grilla: Grilla, origen: Vec): Set<number> {
   const vistas = new Set<number>();
   const cola: Vec[] = [origen];
   vistas.add(indice(origen.x, origen.y, grilla.ancho));
-  while (cola.length > 0) {
-    const actual = cola.shift() as Vec;
+  for (let cabeza = 0; cabeza < cola.length; cabeza++) {
+    const actual = cola[cabeza] as Vec;
     for (let dir = 0; dir < 8; dir++) {
       if (!puedeMoverse(grilla, actual, dir as Dir8)) continue;
       const siguiente = mover(actual, dir as Dir8);
@@ -198,26 +210,21 @@ function candidatasAPuerta(grilla: Grilla, manzana: Manzana): Array<{ pos: Vec; 
   return candidatas;
 }
 
-function elegirPuertas(rng: Rng, grilla: Grilla, manzanas: readonly Manzana[]): Puerta[] {
+function elegirPuertas(rng: Rng, grilla: Grilla, manzanas: readonly Manzana[], escala: number): Puerta[] {
   const elegidas: Array<{ pos: Vec; frente: Vec }> = [];
-  const ocupadas = new Set<number>();
+  const separacion = SEPARACION_PUERTAS * escala;
   for (const manzana of manzanas) {
-    if (manzana.celdas.length < MANZANA_MINIMA_CON_PUERTA) continue;
+    if (manzana.celdas.length < MANZANA_MINIMA_CON_PUERTA * escala * escala) continue;
     const candidatas = candidatasAPuerta(grilla, manzana);
     if (candidatas.length === 0) continue;
-    const cantidad = Math.min(candidatas.length, rng.entero(1, 1 + Math.min(2, Math.floor(candidatas.length / 10))));
+    const cantidad = rng.entero(1, 1 + Math.min(2, Math.floor(candidatas.length / (10 * escala))));
+    let puestas = 0;
     for (const c of rng.mezclar(candidatas)) {
-      if (elegidas.filter((e) => manzana.celdas.includes(indice(e.pos.x, e.pos.y, grilla.ancho))).length >= cantidad) break;
-      const i = indice(c.pos.x, c.pos.y, grilla.ancho);
-      // Puertas separadas: ni pegadas ni en diagonal entre sí.
-      let libre = !ocupadas.has(i);
-      for (let d = 0; d < 8 && libre; d++) {
-        const v = mover(c.pos, d as Dir8);
-        if (ocupadas.has(indice(v.x, v.y, grilla.ancho))) libre = false;
-      }
-      if (!libre) continue;
-      ocupadas.add(i);
+      if (puestas >= cantidad) break;
+      // Puertas separadas entre sí, también entre manzanas vecinas.
+      if (elegidas.some((e) => distanciaPasos(e.pos, c.pos) < separacion)) continue;
       elegidas.push(c);
+      puestas++;
     }
   }
   if (elegidas.length < PUERTAS_MINIMAS) throw new Error(`mapa con pocas puertas: ${elegidas.length}`);
@@ -253,28 +260,42 @@ function detectarEsquinas(grilla: Grilla): Vec[] {
   return esquinas;
 }
 
+/**
+ * Un chaflán o una diagonal producen muchas esquinas pegadas (cada escalón cuenta).
+ * Se queda con una por grupo: recorre en orden y descarta las que caen cerca de una ya elegida.
+ */
+function agruparEsquinas(esquinas: readonly Vec[], separacion: number): Vec[] {
+  const elegidas: Vec[] = [];
+  for (const e of esquinas) {
+    if (elegidas.every((o) => distanciaPasos(o, e) >= separacion)) elegidas.push(e);
+  }
+  return elegidas;
+}
+
 export function generarCiudad(rng: Rng, opciones: OpcionesCiudad = OPCIONES_ARRABAL): Mapa {
-  const { ancho, alto } = opciones;
+  const escala = opciones.escala ?? ESCALA;
+  const ancho = opciones.ancho * escala;
+  const alto = opciones.alto * escala;
   const trazado = opciones.trazado ?? rng.elegir(TRAZADOS);
 
-  const mascara = construirTrazado(trazado, rng.bifurcar(`trazado-${trazado}`), ancho, alto);
+  const mascara = construirTrazado(trazado, rng.bifurcar(`trazado-${trazado}`), opciones.ancho, opciones.alto, escala);
   const celdas = new Uint8Array(ancho * alto);
   for (let i = 0; i < celdas.length; i++) celdas[i] = mascara[i] === CALLE ? CELDA.calle : CELDA.pared;
   const grilla: Grilla = { ancho, alto, celdas };
   quedarseConLaRedMasGrande(grilla);
 
   const manzanas = detectarManzanas(grilla);
-  const puertas = elegirPuertas(rng, grilla, manzanas);
+  const puertas = elegirPuertas(rng, grilla, manzanas, escala);
   for (const p of puertas) celdas[indice(p.pos.x, p.pos.y, ancho)] = CELDA.puerta;
 
-  const esquinas = detectarEsquinas(grilla);
+  const esquinas = agruparEsquinas(detectarEsquinas(grilla), SEPARACION_ESQUINAS * escala);
   const cantidadFaroles = Math.max(
     1,
-    Math.min(Math.round(esquinas.length * PROPORCION_FAROLES), Math.round((ancho * alto) / CELDAS_POR_FAROL)),
+    Math.min(Math.round(esquinas.length * PROPORCION_FAROLES), Math.round((opciones.ancho * opciones.alto) / CUADRAS_POR_FAROL)),
   );
   const faroles = rng.mezclar(esquinas).slice(0, cantidadFaroles);
 
-  const mapa: Mapa = { ancho, alto, celdas, trazado, manzanas, puertas, esquinas, faroles };
+  const mapa: Mapa = { ancho, alto, celdas, trazado, escala, manzanas, puertas, esquinas, faroles };
   verificarMapa(mapa);
   return mapa;
 }

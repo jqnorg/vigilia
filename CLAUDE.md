@@ -44,7 +44,7 @@ rioplatense inventada de los años sesenta y setenta. En este mundo sólo existe
 
 ```
 src/
-  core/      rng.ts (único RNG con semilla), tipos compartidos
+  core/      rng.ts (único RNG con semilla), escala.ts (celdas por cuadra), tipos compartidos
   sim/       simulación pura y determinista: estado, tick, mirada, deriva, creencias, bifurcación
   gen/       generadores: ciudad, NPC, rutina, secretos/pruebas, reglas oníricas, puzzles
   rules/     una regla onírica por archivo (ver "Reglas oníricas")

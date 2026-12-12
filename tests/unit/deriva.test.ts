@@ -42,7 +42,7 @@ describe('sim/deriva (máquina de estados)', () => {
   });
 
   it('volver a mirar durante el temblor colapsa y cancela la deriva', () => {
-    const mirados = [...Array(DERIVA.ticksAviso + 3).fill(false), true, ...Array(DERIVA.ticksTemblor + 5).fill(false)];
+    const mirados = [...Array(DERIVA.ticksAviso + 3).fill(false), true, ...Array(DERIVA.ticksAviso + 5).fill(false)];
     const { transiciones } = correr(DERIVA_ESTABLE, mirados);
     expect(transiciones[DERIVA.ticksAviso + 3]).toBe('colapso');
     // Después del colapso vuelve a contar desde cero: avisa otra vez antes de derivar.

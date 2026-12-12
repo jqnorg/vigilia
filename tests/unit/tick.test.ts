@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { ESCALA } from '@/core/escala';
 import { distanciaPasos, type Dir8 } from '@/core/tipos';
 import { DERIVA } from '@/sim/constantes';
 import { crearEstado, type Estado } from '@/sim/estado';
@@ -48,8 +49,8 @@ describe('sim/tick', () => {
     let conVista = 0;
     for (let i = 0; i < 30; i++) {
       const e = crearEstado(`inicio-${i}`);
-      expect(distanciaPasos(e.vigilante.pos, e.objetivo.pos)).toBeGreaterThanOrEqual(2);
-      expect(distanciaPasos(e.vigilante.pos, e.objetivo.pos)).toBeLessThanOrEqual(18);
+      expect(distanciaPasos(e.vigilante.pos, e.objetivo.pos)).toBeGreaterThan(ESCALA);
+      expect(distanciaPasos(e.vigilante.pos, e.objetivo.pos)).toBeLessThanOrEqual(18 * ESCALA);
       if (e.objetivo.visto) conVista++;
     }
     expect(conVista).toBeGreaterThanOrEqual(20);
@@ -63,8 +64,8 @@ describe('sim/tick', () => {
       let avisos = 0;
       // El vigilante se aleja para el otro lado y después se queda quieto: pierde al objetivo enseguida.
       const dirContraria = ((e.vigilante.dir + 4) % 8) as Dir8;
-      for (let i = 0; i < 5000 && e.fase === 'jugando'; i++) {
-        e = paso(e, i < 15 ? { dir: dirContraria } : INPUT_QUIETO);
+      for (let i = 0; i < 5000 * ESCALA && e.fase === 'jugando'; i++) {
+        e = paso(e, i < 15 * ESCALA ? { dir: dirContraria } : INPUT_QUIETO);
         for (const ev of e.eventos) {
           if (ev.tipo === 'deriva' && ev.que === 'objetivo') {
             derivas++;
@@ -88,7 +89,7 @@ describe('sim/tick', () => {
     const n = 20;
     for (let i = 0; i < n; i++) {
       let e = crearEstado(`seguidor-${i}`);
-      for (let t = 0; t < 3000 && e.fase === 'jugando'; t++) e = paso(e, inputDelSeguidor(e));
+      for (let t = 0; t < 3000 * ESCALA && e.fase === 'jugando'; t++) e = paso(e, inputDelSeguidor(e));
       if (e.fase === 'alcanzado') alcanzados++;
     }
     expect(alcanzados).toBeGreaterThanOrEqual(n * 0.8);
@@ -98,7 +99,7 @@ describe('sim/tick', () => {
     let e = crearEstado('fuera-del-cono');
     const dirContraria = ((e.vigilante.dir + 4) % 8) as Dir8;
     e = paso(e, { dir: dirContraria });
-    for (let i = 0; i < 400 && e.fase === 'jugando'; i++) {
+    for (let i = 0; i < 400 * ESCALA && e.fase === 'jugando'; i++) {
       e = paso(e, INPUT_QUIETO);
       for (const ev of e.eventos) {
         if (ev.tipo === 'deriva' && ev.que === 'objetivo') {
@@ -111,7 +112,7 @@ describe('sim/tick', () => {
 
   it('un estado terminado no cambia más', () => {
     let e = crearEstado('terminado');
-    for (let t = 0; t < 3000 && e.fase === 'jugando'; t++) e = paso(e, inputDelSeguidor(e));
+    for (let t = 0; t < 3000 * ESCALA && e.fase === 'jugando'; t++) e = paso(e, inputDelSeguidor(e));
     expect(e.fase).not.toBe('jugando');
     const despues = paso(e, { dir: 0 });
     expect(despues).toBe(e);
@@ -122,7 +123,7 @@ describe('sim/tick', () => {
     const dirContraria = ((e.vigilante.dir + 4) % 8) as Dir8;
     e = paso(e, { dir: dirContraria });
     let tickAviso = -1;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < 200 * ESCALA; i++) {
       e = paso(e, INPUT_QUIETO);
       for (const ev of e.eventos) {
         if (ev.tipo === 'aviso' && ev.que === 'objetivo' && tickAviso === -1) tickAviso = e.tick;
@@ -133,7 +134,7 @@ describe('sim/tick', () => {
         }
       }
     }
-    throw new Error('no derivó en 200 ticks');
+    throw new Error('no derivó a tiempo');
   });
 });
 

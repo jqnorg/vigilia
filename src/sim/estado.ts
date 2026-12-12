@@ -9,7 +9,7 @@ import { dirDesdeVector, iguales, indice, type Dir8, type Vec } from '@/core/tip
 import { generarCiudad, type Mapa, type Puerta } from '@/gen/ciudad';
 import { generarRutina, type Rutina } from '@/gen/rutina';
 import { alcanceEnPasos, buscarCamino } from '@/sim/camino';
-import { DISTANCIA_INICIAL } from '@/sim/constantes';
+import { DISTANCIA_ALCANCE, DISTANCIA_INICIAL } from '@/sim/constantes';
 import { estaIluminado, calcularLuz } from '@/sim/mirada';
 
 export type Fase = 'jugando' | 'alcanzado' | 'escapado';
@@ -76,6 +76,9 @@ export interface Estado {
   readonly rngDeriva: EstadoRng;
 }
 
+/** Cuántas posiciones iniciales se prueban, como mucho, buscando una con el objetivo a la vista. */
+const INTENTOS_DE_VISTA = 40;
+
 export const DERIVA_ESTABLE: EstadoDeriva = { fase: 'estable', ticksSinMirar: 0, ticksTemblando: 0 };
 
 function cuerpoQuieto(pos: Vec, dir: Dir8): Cuerpo {
@@ -92,7 +95,8 @@ function elegirInicioVigilante(mapa: Mapa, objetivo: Vec, primerDestino: Vec, rn
   const primerCamino = buscarCamino(mapa, objetivo, primerDestino) ?? [];
   const evitar = new Set<number>();
   for (const c of primerCamino) {
-    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) evitar.add(indice(c.x + dx, c.y + dy, mapa.ancho));
+    const r = mapa.escala;
+    for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) evitar.add(indice(c.x + dx, c.y + dy, mapa.ancho));
   }
   const distanciaAlDestino = alcanceEnPasos(mapa, primerDestino, mapa.ancho + mapa.alto);
   const minimaAlDestino = distanciaAlDestino.get(indice(objetivo.x, objetivo.y, mapa.ancho)) ?? primerCamino.length;
@@ -100,8 +104,8 @@ function elegirInicioVigilante(mapa: Mapa, objetivo: Vec, primerDestino: Vec, rn
   // Primero se busca detrás, cada vez más lejos; si no hay (la casa está en un rincón), al costado;
   // recién después se relajan las demás condiciones.
   const intentos: Array<{ radio: number; filtro: (i: number, pasos: number) => boolean }> = [];
-  for (const margen of [3, 0, -3]) {
-    for (const radio of [DISTANCIA_INICIAL.max, DISTANCIA_INICIAL.max + 4, DISTANCIA_INICIAL.max + 8]) {
+  for (const margen of [3 * mapa.escala, 0, -3 * mapa.escala]) {
+    for (const radio of [DISTANCIA_INICIAL.max, DISTANCIA_INICIAL.max + 4 * mapa.escala, DISTANCIA_INICIAL.max + 8 * mapa.escala]) {
       intentos.push({
         radio,
         filtro: (i, pasos) =>
@@ -112,7 +116,7 @@ function elegirInicioVigilante(mapa: Mapa, objetivo: Vec, primerDestino: Vec, rn
   intentos.push(
     { radio: DISTANCIA_INICIAL.max, filtro: (i, pasos) => pasos >= DISTANCIA_INICIAL.min && !evitar.has(i) },
     { radio: DISTANCIA_INICIAL.max, filtro: (_i, pasos) => pasos >= DISTANCIA_INICIAL.min },
-    { radio: DISTANCIA_INICIAL.max, filtro: (_i, pasos) => pasos >= 2 },
+    { radio: DISTANCIA_INICIAL.max, filtro: (_i, pasos) => pasos > DISTANCIA_ALCANCE },
   );
   for (const { radio, filtro } of intentos) {
     const candidatas: Vec[] = [];
@@ -121,11 +125,14 @@ function elegirInicioVigilante(mapa: Mapa, objetivo: Vec, primerDestino: Vec, rn
     }
     if (candidatas.length === 0) continue;
     candidatas.sort((a, b) => a.y - b.y || a.x - b.x);
-    const conVista = candidatas.filter((pos) => {
+    // Se prueban en orden mezclado hasta encontrar una desde la que se vea al objetivo.
+    // Calcular la luz es caro, así que no se prueban todas.
+    const mezcladas = rng.mezclar(candidatas);
+    for (const pos of mezcladas.slice(0, INTENTOS_DE_VISTA)) {
       const dir = dirDesdeVector(objetivo.x - pos.x, objetivo.y - pos.y);
-      return estaIluminado(calcularLuz(mapa, pos, dir), mapa, objetivo);
-    });
-    const pos = rng.elegir(conVista.length > 0 ? conVista : candidatas);
+      if (estaIluminado(calcularLuz(mapa, pos, dir), mapa, objetivo)) return cuerpoQuieto(pos, dir);
+    }
+    const pos = mezcladas[0] as Vec;
     return cuerpoQuieto(pos, dirDesdeVector(objetivo.x - pos.x, objetivo.y - pos.y));
   }
   throw new Error('no hay dónde poner al vigilante');

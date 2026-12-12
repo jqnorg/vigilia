@@ -5,6 +5,7 @@
  */
 
 import type { Rng } from '@/core/rng';
+import { ESCALA } from '@/core/escala';
 import { distanciaPasos } from '@/core/tipos';
 import type { Mapa, Puerta } from '@/gen/ciudad';
 
@@ -24,10 +25,11 @@ export interface Rutina {
 
 const PARADAS_MIN = 3;
 const PARADAS_MAX = 5;
-/** La primera parada queda lejos de la casa, para que la persecución tenga algún recorrido. */
+/** La primera parada queda lejos de la casa, para que la persecución tenga algún recorrido. En cuadras. */
 const PRIMERA_PARADA_LEJOS = 10;
-const ESPERA_MIN = 30;
-const ESPERA_MAX = 60;
+/** Lo que se queda adentro de cada parada, en ticks: de uno a dos segundos. */
+const ESPERA_MIN = 10 * ESCALA;
+const ESPERA_MAX = 20 * ESCALA;
 
 export function generarRutina(rng: Rng, mapa: Mapa): Rutina {
   const casa = mapa.puertas.find((p) => p.tipo === 'casa') as Puerta;
@@ -40,7 +42,7 @@ export function generarRutina(rng: Rng, mapa: Mapa): Rutina {
   for (let k = 0; k < cantidad; k++) {
     let candidatas = otras.filter((p) => p.id !== anterior);
     if (k === 0) {
-      const lejos = candidatas.filter((p) => distanciaPasos(p.pos, casa.pos) >= PRIMERA_PARADA_LEJOS);
+      const lejos = candidatas.filter((p) => distanciaPasos(p.pos, casa.pos) >= PRIMERA_PARADA_LEJOS * mapa.escala);
       if (lejos.length > 0) candidatas = lejos;
     }
     const puerta = rng.elegir(candidatas);

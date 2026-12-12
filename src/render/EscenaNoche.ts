@@ -7,6 +7,7 @@
  */
 
 import Phaser from 'phaser';
+import { ESCALA } from '@/core/escala';
 import { crearRng, type Rng } from '@/core/rng';
 import { indice, type Vec } from '@/core/tipos';
 import { CELDA, type Mapa } from '@/gen/ciudad';
@@ -14,16 +15,19 @@ import { semillaNueva } from '@/platform/arranque';
 import { exponerParaPruebas } from '@/platform/depuracion';
 import { Controles } from '@/platform/input';
 import { Pantalla } from '@/platform/pantalla';
-import { TICKS_POR_SEGUNDO } from '@/sim/constantes';
+import { CONO, DERIVA, TICKS_POR_SEGUNDO } from '@/sim/constantes';
 import type { Cuerpo, Estado, EstadoDeriva } from '@/sim/estado';
 import { Historia } from '@/sim/historia';
 import { PALETA, colorCss } from '@/render/palette';
 import { TIPOGRAFIAS } from '@/render/tipografias';
 
-export const CELDA_PX = 24;
+/** Píxeles por cuadra: la escala visual de la ciudad, que no cambia con la resolución de la grilla. */
+export const CUADRA_PX = 24;
+/** Píxeles por celda de movimiento. */
+export const CELDA_PX = CUADRA_PX / ESCALA;
 const MS_POR_TICK = 1000 / TICKS_POR_SEGUNDO;
-/** Al rebobinar, cuántos ticks por cuadro se deshacen. */
-const TICKS_REBOBINADO_POR_CUADRO = 0.5;
+/** Al rebobinar, cuántos ticks por cuadro se deshacen: a 60 cuadros por segundo, el triple de la velocidad normal. */
+const TICKS_REBOBINADO_POR_CUADRO = TICKS_POR_SEGUNDO / 20;
 
 export interface DatosNoche {
   readonly semilla: string;
@@ -155,11 +159,12 @@ export class EscenaNoche extends Phaser.Scene {
       for (let x = 0; x < mapa.ancho; x++) {
         const c = mapa.celdas[indice(x, y, mapa.ancho)];
         if (c === CELDA.calle) {
+          // Adoquines: una celda, con una línea oscura entre piedras.
           g.fillStyle(PALETA.cremaNiebla, 0.045);
-          g.fillRect(x * CELDA_PX + 1, y * CELDA_PX + 1, CELDA_PX - 2, CELDA_PX - 2);
+          g.fillRect(x * CELDA_PX, y * CELDA_PX, CELDA_PX - 1, CELDA_PX - 1);
         } else if (c === CELDA.puerta) {
-          g.fillStyle(PALETA.cremaNiebla, 0.16);
-          g.fillRect(x * CELDA_PX + 6, y * CELDA_PX + 6, CELDA_PX - 12, CELDA_PX - 12);
+          g.fillStyle(PALETA.cremaNiebla, 0.22);
+          g.fillRect(x * CELDA_PX, y * CELDA_PX, CELDA_PX, CELDA_PX);
         }
       }
     }
@@ -183,7 +188,7 @@ export class EscenaNoche extends Phaser.Scene {
         [1.2, 0.11],
       ] as const) {
         g.fillStyle(PALETA.naranjaSodio, alfa);
-        g.fillCircle(cx, cy, radio * CELDA_PX);
+        g.fillCircle(cx, cy, radio * CUADRA_PX);
       }
       g.fillStyle(PALETA.naranjaSodio, 0.9);
       g.fillCircle(cx, cy, 3);
@@ -191,8 +196,14 @@ export class EscenaNoche extends Phaser.Scene {
     }
 
     // El cono: cada celda con su intensidad. La niebla se come los bordes.
-    for (let y = 0; y < mapa.alto; y++) {
-      for (let x = 0; x < mapa.ancho; x++) {
+    // Sólo se recorre el cuadrado donde puede haber luz, no el mapa entero.
+    const v = estado.vigilante.pos;
+    const y0 = Math.max(0, v.y - CONO.alcance);
+    const y1 = Math.min(mapa.alto - 1, v.y + CONO.alcance);
+    const x0 = Math.max(0, v.x - CONO.alcance);
+    const x1 = Math.min(mapa.ancho - 1, v.x + CONO.alcance);
+    for (let y = y0; y <= y1; y++) {
+      for (let x = x0; x <= x1; x++) {
         const i = indice(x, y, mapa.ancho);
         const l = luz[i] as number;
         if (l === 0) continue;
@@ -211,7 +222,7 @@ export class EscenaNoche extends Phaser.Scene {
 
     // La linterna misma, alrededor del vigilante.
     g.fillStyle(PALETA.naranjaSodio, 0.12);
-    g.fillCircle(vigilantePx.x, vigilantePx.y, CELDA_PX * 1.4);
+    g.fillCircle(vigilantePx.x, vigilantePx.y, CUADRA_PX * 1.4);
   }
 
   private dibujarCuerpos(estado: Estado, alpha: number, vigilantePx: Vec): void {
@@ -232,9 +243,9 @@ export class EscenaNoche extends Phaser.Scene {
     this.silueta(g, ox, oy, true, PALETA.cremaNiebla, alfaObjetivo);
     if (estado.fase === 'alcanzado') {
       g.lineStyle(2, PALETA.naranjaSodio, 0.9);
-      g.strokeCircle(ox, oy, CELDA_PX * 0.8);
+      g.strokeCircle(ox, oy, CUADRA_PX * 0.8);
     }
-    this.dibujarAvisoDeDeriva(g, o.deriva, ox, oy, CELDA_PX * 0.7);
+    this.dibujarAvisoDeDeriva(g, o.deriva, ox, oy, CUADRA_PX * 0.7);
 
     // El vigilante: silueta sin rasgos (PROVISORIA).
     this.silueta(g, vigilantePx.x, vigilantePx.y, false, PALETA.cremaNiebla, 0.95);
@@ -251,7 +262,7 @@ export class EscenaNoche extends Phaser.Scene {
   private dibujarAvisoDeDeriva(g: Phaser.GameObjects.Graphics, deriva: EstadoDeriva, x: number, y: number, radio: number): void {
     if (deriva.fase !== 'temblando') return;
     // Un contorno que se abre a medida que el aviso avanza: se entiende con o sin movimiento.
-    const avance = Math.min(1, deriva.ticksTemblando / 10);
+    const avance = Math.min(1, deriva.ticksTemblando / DERIVA.ticksTemblor);
     g.lineStyle(1, PALETA.verdeNeon, 0.8);
     g.strokeCircle(x, y, radio + 4 + avance * 10);
     if (!this.pantalla.movimientoReducido) {
@@ -263,7 +274,7 @@ export class EscenaNoche extends Phaser.Scene {
   /** El temblor de lo que está por derivar. En movimiento reducido, nada se mueve. */
   private desplazamientoDeTemblor(deriva: EstadoDeriva): Vec {
     if (deriva.fase !== 'temblando' || this.pantalla.movimientoReducido) return { x: 0, y: 0 };
-    const fuerza = 1 + deriva.ticksTemblando * 0.3;
+    const fuerza = 1 + (deriva.ticksTemblando / DERIVA.ticksTemblor) * 3;
     return { x: this.rngVisual.real(-fuerza, fuerza), y: this.rngVisual.real(-fuerza, fuerza) };
   }
 

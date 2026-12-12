@@ -12,6 +12,7 @@ function plaza(lado: number): Mapa {
     alto: lado,
     celdas: new Uint8Array(lado * lado).fill(CELDA.calle),
     trazado: 'damero',
+    escala: 1,
     manzanas: [],
     puertas: [],
     esquinas: [],
@@ -31,8 +32,8 @@ describe('sim/mirada', () => {
   });
 
   it('ilumina hacia adelante y no hacia atrás, y cae con la distancia', () => {
-    const mapa = plaza(21);
-    const centro: Vec = { x: 10, y: 10 };
+    const mapa = plaza(41);
+    const centro: Vec = { x: 20, y: 20 };
     for (let d = 0; d < 8; d++) {
       const dir = d as Dir8;
       const luz = calcularLuz(mapa, centro, dir);
@@ -43,16 +44,17 @@ describe('sim/mirada', () => {
       expect(estaIluminado(luz, mapa, adelante3)).toBe(true);
       expect(estaIluminado(luz, mapa, adelante6)).toBe(true);
       expect(estaIluminado(luz, mapa, atras3)).toBe(false);
-      expect(luz[indice(adelante3.x, adelante3.y, 21)]!).toBeGreaterThan(luz[indice(adelante6.x, adelante6.y, 21)]!);
+      expect(luz[indice(adelante3.x, adelante3.y, 41)]!).toBeGreaterThan(luz[indice(adelante6.x, adelante6.y, 41)]!);
     }
   });
 
   it('no pasa el alcance ni el ángulo del cono', () => {
-    const mapa = plaza(31);
-    const centro: Vec = { x: 15, y: 15 };
+    const lado = CONO.alcance * 2 + 7;
+    const mapa = plaza(lado);
+    const centro: Vec = { x: Math.floor(lado / 2), y: Math.floor(lado / 2) };
     const luz = calcularLuz(mapa, centro, 0);
-    for (let y = 0; y < 31; y++) {
-      for (let x = 0; x < 31; x++) {
+    for (let y = 0; y < lado; y++) {
+      for (let x = 0; x < lado; x++) {
         if (!estaIluminado(luz, mapa, { x, y })) continue;
         const pasos = distanciaPasos(centro, { x, y });
         expect(pasos).toBeLessThanOrEqual(CONO.alcance);

@@ -10,7 +10,7 @@ import type { Rng } from '@/core/rng';
 import { distanciaPasos, iguales, indice, type Vec } from '@/core/tipos';
 import type { Mapa } from '@/gen/ciudad';
 import { alcanceEnPasos } from '@/sim/camino';
-import { DERIVA } from '@/sim/constantes';
+import { DERIVA, DISTANCIA_ALCANCE, TICKS_POR_SEGUNDO } from '@/sim/constantes';
 import type { EstadoDeriva } from '@/sim/estado';
 
 export type Transicion = 'nada' | 'aviso' | 'colapso' | 'deriva';
@@ -43,20 +43,19 @@ export function avanzarDeriva(d: EstadoDeriva, mirado: boolean): { estado: Estad
  * lo miraba, fuera del cono y no pegada al vigilante. Si no hay ninguna, se queda donde está.
  */
 export function derivarObjetivo(mapa: Mapa, luz: Uint8Array, pos: Vec, vigilante: Vec, ticksSinMirar: number, rng: Rng): Vec {
-  const pasos = Math.min(DERIVA.saltoMaximoObjetivo, 2 + Math.floor(ticksSinMirar / 4));
+  // Cuanto más tiempo sin mirar, más lejos puede haber ido: dos cuadras más una por cada cuatro décimas.
+  const cuadras = 2 + Math.floor((ticksSinMirar * 10) / (TICKS_POR_SEGUNDO * 4));
+  const pasos = Math.min(DERIVA.saltoMaximoObjetivo, cuadras * mapa.escala);
   const candidatas: Vec[] = [];
   for (const [i] of alcanceEnPasos(mapa, pos, pasos)) {
     if ((luz[i] as number) > 0) continue;
     const celda = { x: i % mapa.ancho, y: Math.floor(i / mapa.ancho) };
-    if (distanciaPasos(celda, vigilante) <= 1) continue;
+    if (distanciaPasos(celda, vigilante) <= DISTANCIA_ALCANCE) continue;
     candidatas.push(celda);
   }
   if (candidatas.length === 0) return pos;
   return rng.elegir(candidatas);
 }
-
-/** Dos faroles nunca quedan a menos de esta distancia: en una misma bocacalle hay uno solo. */
-const SEPARACION_ENTRE_FAROLES = 3;
 
 /** A qué esquina se muda un farol: una libre, lejos de los demás faroles, no iluminada y no muy lejos. */
 export function derivarFarol(mapa: Mapa, luz: Uint8Array, pos: Vec, ocupadas: readonly Vec[], rng: Rng): Vec {
@@ -64,7 +63,7 @@ export function derivarFarol(mapa: Mapa, luz: Uint8Array, pos: Vec, ocupadas: re
     const i = indice(e.x, e.y, mapa.ancho);
     if ((luz[i] as number) > 0) return false;
     if (distanciaPasos(e, pos) > DERIVA.saltoMaximoFarol) return false;
-    return ocupadas.every((o) => iguales(o, pos) || distanciaPasos(o, e) >= SEPARACION_ENTRE_FAROLES);
+    return ocupadas.every((o) => iguales(o, pos) || distanciaPasos(o, e) >= DERIVA.separacionFaroles);
   });
   if (candidatas.length === 0) return pos;
   return rng.elegir(candidatas);

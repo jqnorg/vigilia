@@ -9,12 +9,14 @@
 
 import { semillaDesdeEntropia } from '../src/core/rng';
 import { TRAZADOS, type Trazado } from '../src/gen/ciudad';
+import { TICKS_POR_SEGUNDO } from '../src/sim/constantes';
 import { crearEstado } from '../src/sim/estado';
 import { inputDelSeguidor } from '../src/sim/seguidor';
 import { paso } from '../src/sim/tick';
 
-const TICKS_MAXIMOS = 4000;
-const TICKS_TRIVIALES = 10;
+// En segundos de juego, pasados a ticks: una noche no dura más de 400 s, y alcanzar antes de 1 s es trivial.
+const TICKS_MAXIMOS = 400 * TICKS_POR_SEGUNDO;
+const TICKS_TRIVIALES = TICKS_POR_SEGUNDO;
 
 interface Falla {
   readonly semilla: string;
