@@ -7,7 +7,7 @@
  */
 
 import type { Rng } from '@/core/rng';
-import { distanciaPasos, indice, type Vec } from '@/core/tipos';
+import { distanciaPasos, iguales, indice, type Vec } from '@/core/tipos';
 import type { Mapa } from '@/gen/ciudad';
 import { alcanceEnPasos } from '@/sim/camino';
 import { DERIVA } from '@/sim/constantes';
@@ -55,13 +55,16 @@ export function derivarObjetivo(mapa: Mapa, luz: Uint8Array, pos: Vec, vigilante
   return rng.elegir(candidatas);
 }
 
-/** A qué esquina se muda un farol: una libre, no iluminada y no muy lejos. */
+/** Dos faroles nunca quedan a menos de esta distancia: en una misma bocacalle hay uno solo. */
+const SEPARACION_ENTRE_FAROLES = 3;
+
+/** A qué esquina se muda un farol: una libre, lejos de los demás faroles, no iluminada y no muy lejos. */
 export function derivarFarol(mapa: Mapa, luz: Uint8Array, pos: Vec, ocupadas: readonly Vec[], rng: Rng): Vec {
-  const ocupadasIndices = new Set(ocupadas.map((o) => indice(o.x, o.y, mapa.ancho)));
   const candidatas = mapa.esquinas.filter((e) => {
     const i = indice(e.x, e.y, mapa.ancho);
-    if (ocupadasIndices.has(i) || (luz[i] as number) > 0) return false;
-    return distanciaPasos(e, pos) <= DERIVA.saltoMaximoFarol;
+    if ((luz[i] as number) > 0) return false;
+    if (distanciaPasos(e, pos) > DERIVA.saltoMaximoFarol) return false;
+    return ocupadas.every((o) => iguales(o, pos) || distanciaPasos(o, e) >= SEPARACION_ENTRE_FAROLES);
   });
   if (candidatas.length === 0) return pos;
   return rng.elegir(candidatas);
